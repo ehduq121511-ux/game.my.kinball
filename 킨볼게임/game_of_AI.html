@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>킨볼 3팀 대전</title>
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--tx:#e2e8f0;--mut:#94a3b8;--pt:#facc15}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif}
+#app{max-width:520px;margin:0 auto;padding:10px}
+.top{display:flex;justify-content:space-between;align-items:center;margin:2px 0 8px}
+.top h1{font-size:17px;margin:0}
+button{font:inherit;cursor:pointer}
+.btn{background:var(--card);color:var(--tx);border:1px solid #475569;border-radius:8px;padding:6px 10px}
+#score{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tc{background:var(--card);border-radius:10px;padding:6px;text-align:center;border:2px solid transparent}
+.tc.atk{border-color:var(--pt)}
+.tc .nm{font-size:13px}
+.tc .nm i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;border:1px solid #fff}
+.tc .pt{font-size:30px;font-weight:800;line-height:1.1}
+.tc .st{font-size:11px;color:var(--mut)}
+#stage{position:relative;margin-top:10px}
+svg{width:100%;height:auto;background:#d9b27c;border-radius:12px;display:block;overflow:hidden}
+.sp{fill:rgba(255,255,255,.15);stroke:#fff;stroke-width:2;stroke-dasharray:4 4;opacity:.3}
+.sp.on{opacity:1}
+.sp.guess{fill:rgba(34,197,94,.55);stroke-dasharray:none}
+.spn{font-size:11px;fill:#fff;text-anchor:middle;opacity:.7;pointer-events:none}
+.tm circle{stroke:#fff;stroke-width:2}
+.tm text{font-size:13px;font-weight:700;text-anchor:middle;fill:#3b2a14}
+.tm.act circle{stroke:#facc15;stroke-width:4}
+.tm.tgt circle{stroke:#f43f5e;stroke-width:4}
+#bi{transform-origin:0 0}
+@keyframes lob{0%,100%{transform:scale(1)}50%{transform:scale(1.6)}}
+#callout{position:absolute;left:0;right:0;top:40%;text-align:center;font-weight:800;font-size:26px;color:#fff;text-shadow:0 2px 8px #000;opacity:0;pointer-events:none;transition:opacity .25s}
+#callout.on{opacity:1}
+#panel{background:var(--card);border-radius:12px;padding:10px;margin-top:10px;min-height:120px}
+#msg{font-size:15px;line-height:1.5;min-height:46px}
+#msg small{color:var(--mut)}
+#timer{height:6px;background:#334155;border-radius:3px;margin:8px 0;overflow:hidden}
+#tbar{height:100%;width:0;background:#f97316}
+#choices{display:flex;gap:8px;flex-wrap:wrap}
+#choices button{flex:1;min-width:90px;background:#2563eb;color:#fff;border:0;border-radius:8px;padding:12px 8px;font-size:15px}
+#choices button small{opacity:.7;margin-right:4px}
+#gwrap{display:none}
+#gbar{position:relative;height:26px;border-radius:6px;background:linear-gradient(90deg,#ef4444 0 18%,#eab308 18% 35%,#22c55e 35% 78%,#22d3ee 78% 92%,#ef4444 92% 100%)}
+#gm{position:absolute;top:-4px;width:5px;height:34px;background:#fff;border-radius:3px;transform:translateX(-50%);box-shadow:0 0 4px #000}
+.gl{display:flex;font-size:11px;color:var(--mut);margin:3px 0 8px}
+.gl span{text-align:center}
+#gbtn{width:100%;background:#f59e0b;color:#000;font-weight:800;border:0;border-radius:8px;padding:14px;font-size:17px}
+#log{margin-top:10px;font-size:12.5px;color:var(--mut);max-height:150px;overflow:auto;line-height:1.6}
+.ov{position:fixed;inset:0;background:rgba(2,6,23,.9);display:none;align-items:center;justify-content:center;padding:14px;z-index:9}
+.ov.on{display:flex}
+.box{background:var(--card);border-radius:14px;padding:18px;max-width:460px;width:100%;max-height:92vh;overflow:auto}
+.box h2{margin:0 0 10px;font-size:20px}
+.box label{display:flex;justify-content:space-between;align-items:center;margin:8px 0;font-size:14px}
+.box select{background:#0f172a;color:var(--tx);border:1px solid #475569;border-radius:6px;padding:6px}
+.box ul{padding-left:18px;font-size:13px;line-height:1.65;margin:8px 0}
+.big{width:100%;background:#22c55e;color:#000;font-weight:800;border:0;border-radius:10px;padding:13px;font-size:16px;margin-top:8px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top">
+    <h1>🏐 킨볼 3팀 대전 <small id="info" style="font-weight:400;color:var(--mut)"></small></h1>
+    <button class="btn" id="rulesBtn">📖 룰</button>
+  </div>
+  <div id="score"></div>
+  <div id="stage">
+    <svg id="court" viewBox="0 0 400 360"></svg>
+    <div id="callout"></div>
+  </div>
+  <div id="panel">
+    <div id="msg">설정 후 시작하세요.</div>
+    <div id="timer"><div id="tbar"></div></div>
+    <div id="choices"></div>
+    <div id="gwrap">
+      <div id="gbar"><div id="gm"></div></div>
+      <div class="gl">
+        <span style="flex:18">낮음</span><span style="flex:17">약함</span><span style="flex:43">정상</span><span style="flex:14">퍼펙트</span><span style="flex:8">아웃</span>
+      </div>
+      <button id="gbtn">타격! (스페이스 / 탭)</button>
+    </div>
+  </div>
+  <div id="log"></div>
+</div>
+
+<!-- 시작 / 설정 -->
+<div class="ov on" id="start">
+  <div class="box">
+    <h2>🏐 킨볼 3팀 대전</h2>
+    <label>세트 수
+      <select id="cSets"><option value="1">1세트</option><option value="3">3세트 (2선승)</option></select></label>
+    <label>세트 목표 점수
+      <select id="cTarget"><option value="7">7점</option><option value="13" selected>13점</option></select></label>
+    <label>공격 제한 시간
+      <select id="cTime"><option value="5" selected>5초 (공식 룰)</option><option value="8">8초 (여유)</option><option value="0">무제한</option></select></label>
+    <ul id="rulesList"></ul>
+    <button class="big" id="startBtn">게임 시작</button>
+  </div>
+</div>
+
+<!-- 룰 보기 -->
+<div class="ov" id="rules">
+  <div class="box">
+    <h2>📖 룰</h2>
+    <ul id="rulesList2"></ul>
+    <button class="big" id="rulesClose">닫기</button>
+  </div>
+</div>
+
+<!-- 종료 -->
+<div class="ov" id="over">
+  <div class="box" style="text-align:center">
+    <h2 id="overT"></h2>
+    <div id="overS" style="color:var(--mut)"></div>
+    <button class="big" onclick="location.reload()">다시 하기</button>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const rnd=n=>Math.floor(Math.random()*n);
+
+const TEAM=[
+  {name:'A팀',label:'블루',color:'#2563eb'},
+  {name:'B팀',label:'그레이',color:'#9ca3af'},
+  {name:'C팀',label:'블랙',color:'#111827'}
+];
+const ZN=['왼쪽','중앙','오른쪽'];
+const POS=[{x:200,y:305},{x:85,y:75},{x:315,y:75}];
+const spot=(t,z)=>({x:POS[t].x+(z-1)*58, y:POS[t].y+(t===0?-55:55)});
+const QN={weak:'느린 약한 타구',normal:'정상 타구',perfect:'퍼펙트 강타!'};
+
+const cfg={sets:1,target:13,time:5};
+const state={score:[0,0,0],sets:[0,0,0],setNo:1,server:0,firstServer:0,atk:-1};
+
+const RULES=[
+  '팀당 4명, <b>3팀</b>이 공 하나로 겨룹니다. 내 팀은 A팀(블루)입니다.',
+  '공격팀이 <b>"Omnikin, 색깔!"</b>로 다른 두 팀 중 한 팀을 호명하고 공을 칩니다.',
+  '호명된 팀은 공이 <b>바닥에 닿기 전에</b> 받아야 합니다. 받으면 그 팀이 다음 공격팀이 되어 다른 팀을 호명합니다.',
+  '공격은 호명부터 타격까지 <b>5초 안에</b> 해야 합니다 (시간 초과는 폴트).',
+  '타격이 너무 낮거나 코트 밖으로 나가도 공격팀 폴트입니다.',
+  '<b>폴트한 팀은 0점, 나머지 두 팀이 각각 +1점</b>을 얻습니다.',
+  '폴트한 팀이 다음 서브를 합니다.',
+  '목표 점수에 먼저 도달하고 <b>단독 1위</b>이면 세트 승리입니다 (공동 1위면 연장).',
+  '<small>[게임용 요소] 공격 때 왼쪽/중앙/오른쪽 낙하 지점을 고르고, 타이밍 게이지로 타격 세기가 정해집니다. 수비는 낙하 지점을 예측해 이동합니다.</small>'
+];
+$('rulesList').innerHTML=$('rulesList2').innerHTML=RULES.map(r=>`<li>${r}</li>`).join('');
+
+/* ---------- 코트 그리기 ---------- */
+(function build(){
+  let h=`<rect x="6" y="6" width="388" height="348" rx="8" fill="none" stroke="#fff" stroke-width="3" opacity=".85"/>
+  <circle cx="200" cy="190" r="34" fill="none" stroke="#fff" stroke-width="2" opacity=".5"/>`;
+  for(let t=0;t<3;t++){
+    for(let z=0;z<3;z++){
+      const s=spot(t,z);
+      h+=`<circle class="sp" id="sp${t}${z}" cx="${s.x}" cy="${s.y}" r="22"/><text class="spn" x="${s.x}" y="${s.y+4}">${z+1}</text>`;
+    }
+    const p=POS[t], c=TEAM[t].color;
+    const ly=t===0?p.y+36:p.y-26;
+    h+=`<g class="tm" id="tm${t}">
+      <circle cx="${p.x-16}" cy="${p.y-10}" r="11" fill="${c}"/><circle cx="${p.x+16}" cy="${p.y-10}" r="11" fill="${c}"/>
+      <circle cx="${p.x-16}" cy="${p.y+12}" r="11" fill="${c}"/><circle cx="${p.x+16}" cy="${p.y+12}" r="11" fill="${c}"/>
+      <text x="${p.x}" y="${ly}">${TEAM[t].name} ${TEAM[t].label}${t===0?' (나)':''}</text></g>`;
+  }
+  h+=`<g id="ball" style="transform:translate(200px,190px)"><g id="bi"><circle r="20" fill="#fbbf24" stroke="#fff" stroke-width="3"/><text y="6" text-anchor="middle" font-size="16" font-weight="800" fill="#7c2d12">K</text></g></g>`;
+  $('court').innerHTML=h;
+})();
+
+/* ---------- UI 도우미 ---------- */
+function render(){
+  $('score').innerHTML=[0,1,2].map(t=>`<div class="tc ${state.atk===t?'atk':''}">
+    <div class="nm"><i style="background:${TEAM[t].color}"></i>${TEAM[t].name}${t===0?' (나)':''}</div>
+    <div class="pt">${state.score[t]}</div>
+    <div class="st">세트 ${state.sets[t]}${state.server===t?' · 서브권':''}</div></div>`).join('');
+  [0,1,2].forEach(t=>{
+    $('tm'+t).classList.toggle('act',state.atk===t);
+    if(state.atk<0)$('tm'+t).classList.remove('tgt');
+  });
+  $('info').textContent=`${state.setNo}세트 · 목표 ${cfg.target}점`;
+}
+function log(t){const d=document.createElement('div');d.innerHTML=t;$('log').prepend(d);while($('log').children.length>40)$('log').lastChild.remove();}
+function note(t){$('msg').innerHTML=t;$('choices').innerHTML='';$('gwrap').style.display='none';$('tbar').style.transition='none';$('tbar').style.width='0%';}
+let coT=null;
+function callout(t,ms=1200){const c=$('callout');c.textContent=t;c.classList.add('on');clearTimeout(coT);coT=setTimeout(()=>c.classList.remove('on'),ms);}
+function markSpots(t){
+  document.querySelectorAll('.sp').forEach(e=>e.classList.remove('on','guess'));
+  [0,1,2].forEach(x=>$('tm'+x).classList.remove('tgt'));
+  if(t>=0){for(let z=0;z<3;z++)$(`sp${t}${z}`).classList.add('on');$('tm'+t).classList.add('tgt');}
+}
+async function moveBall(x,y,ms){
+  const b=$('ball');b.style.transition=`transform ${ms}ms ease-in-out`;b.style.transform=`translate(${x}px,${y}px)`;
+  const bi=$('bi');bi.style.animation='none';void bi.getBoundingClientRect();bi.style.animation=`lob ${ms}ms ease-in-out`;
+  await sleep(ms+30);
+}
+function ask(text,opts,sec){
+  return new Promise(res=>{
+    $('msg').innerHTML=text;$('choices').innerHTML='';$('gwrap').style.display='none';
+    let done=false,to=null;
+    const kd=e=>{const i=parseInt(e.key)-1;if(i>=0&&i<opts.length)finish(opts[i].value);};
+    const finish=v=>{if(done)return;done=true;clearTimeout(to);document.removeEventListener('keydown',kd);
+      $('choices').innerHTML='';$('tbar').style.transition='none';$('tbar').style.width='0%';res(v);};
+    opts.forEach((o,i)=>{const b=document.createElement('button');b.innerHTML=`<small>${i+1}</small>${o.label}`;b.onclick=()=>finish(o.value);$('choices').appendChild(b);});
+    document.addEventListener('keydown',kd);
+    if(sec>0){
+      const tb=$('tbar');tb.style.transition='none';tb.style.width='100%';void tb.offsetWidth;
+      tb.style.transition=`width ${sec}s linear`;tb.style.width='0%';
+      to=setTimeout(()=>finish(null),sec*1000);
+    }
+  });
+}
+function gauge(){
+  return new Promise(res=>{
+    $('choices').innerHTML='';$('gwrap').style.display='block';
+    let t0=performance.now(),raf,v=0,stopped=false;
+    const loop=now=>{const p=((now-t0)/1000)%2;v=(p<1?p:2-p)*100;$('gm').style.left=v+'%';raf=requestAnimationFrame(loop);};
+    raf=requestAnimationFrame(loop);
+    const kd=e=>{if(e.code==='Space'||e.key==='Enter'){e.preventDefault();stop();}};
+    const stop=()=>{if(stopped)return;stopped=true;cancelAnimationFrame(raf);document.removeEventListener('keydown',kd);$('gbtn').onclick=null;$('gwrap').style.display='none';res(v);};
+    document.addEventListener('keydown',kd);$('gbtn').onclick=stop;
+  });
+}
+const quality=v=>v<18?'low':v<35?'weak':v<78?'normal':v<=92?'perfect':'out';
+function aiQuality(){const r=Math.random()*100;return r<4?'low':r<18?'weak':r<74?'normal':r<94?'perfect':'out';}
+
+/* ---------- 공격 ---------- */
+async function doAttack(atk,serve){
+  state.atk=atk;render();markSpots(-1);
+  const others=[0,1,2].filter(t=>t!==atk);
+  const from=spot(atk,1);
+  await moveBall(from.x,from.y,500);
+  let target,zone,q;
+
+  if(atk===0){
+    log(serve?'🏐 A팀 서브 (3명이 공을 받치고 1명이 타격)':'🏐 A팀이 공을 받아 공격합니다');
+    const deadline=cfg.time>0?performance.now()+cfg.time*1000:0;
+    const left=()=>cfg.time>0?(deadline-performance.now())/1000:0;
+    target=await ask(`<b>콜!</b> 어느 팀을 호명할까요?<br><small>"Omnikin, ○○!" — ${cfg.time>0?cfg.time+'초 안에 호명과 방향을 정해야 합니다':'시간 제한 없음'}</small>`,
+      others.map(t=>({label:`${TEAM[t].name} (${TEAM[t].label})`,value:t})),cfg.time);
+    if(target===null||(cfg.time>0&&left()<=0.2)){markSpots(-1);return{fault:'공격 제한 시간 초과'};}
+    markSpots(target);
+    zone=await ask(`<b>${TEAM[target].name}</b>의 어디로 보낼까요?`,ZN.map((n,i)=>({label:n,value:i})),cfg.time>0?left():0);
+    if(zone===null){markSpots(-1);return{fault:'공격 제한 시간 초과'};}
+    callout(`OMNIKIN ${TEAM[target].label}!`);
+    note('<b>타이밍!</b> 초록~청록 구간에서 멈추세요');
+    q=quality(await gauge());
+    note('타격!');
+  }else{
+    log(`🏐 ${TEAM[atk].name} ${serve?'서브':'공격'}`);
+    note(`${TEAM[atk].name}가 공격 준비 중…`);
+    await sleep(700);
+    if(Math.random()<0.02){return{fault:'공격 제한 시간 초과'};}
+    target=others[rnd(2)];zone=rnd(3);q=aiQuality();
+    markSpots(target);
+    callout(`OMNIKIN ${TEAM[target].label}!`);
+    log(`📣 ${TEAM[atk].name}: "Omnikin, ${TEAM[target].label}!"`);
+    await sleep(600);
+  }
+
+  if(q==='low'){
+    await moveBall(from.x+(rnd(2)?20:-20),from.y+(atk===0?-14:14),500);
+    markSpots(-1);return{fault:'낮은 타구 — 공이 충분히 뜨지 않음'};
+  }
+  if(q==='out'){
+    const s=spot(target,zone);
+    await moveBall(s.x<200?-40:440,s.y,700);
+    markSpots(-1);return{fault:'아웃 — 공이 코트 밖으로 나감'};
+  }
+  return{atk,target,zone,q};
+}
+
+/* ---------- 수비 ---------- */
+async function doDefense(r){
+  const d=r.target;let guess=-1;
+  markSpots(d);
+  if(d===0){
+    const hint=Math.random()<0.5?r.zone:[0,1,2].filter(z=>z!==r.zone)[rnd(2)];
+    guess=await ask(`<b>${TEAM[r.atk].name}가 우리를 호명했습니다!</b> 어디로 이동해서 받을까요?<br><small>힌트: 상대 타격 자세가 <b>${ZN[hint]}</b>을 향한 것 같아요 (정확도 약 50%)</small>`,
+      ZN.map((n,i)=>({label:n,value:i})),cfg.time);
+    if(guess===null)guess=-1;
+  }else{
+    note(`${TEAM[d].name}가 낙하 지점으로 이동 중…`);
+    guess=rnd(3);
+    await sleep(500);
+  }
+  if(guess>=0)$(`sp${d}${guess}`).classList.add('guess');
+  note('공이 날아갑니다…');
+  const s=spot(d,r.zone);
+  await moveBall(s.x,s.y,r.q==='perfect'?600:r.q==='weak'?1200:900);
+
+  const match=guess===r.zone;
+  const p=(match?{weak:1,normal:.85,perfect:.6}:{weak:.5,normal:.1,perfect:0})[r.q];
+  const ok=Math.random()<p;
+  const qn=QN[r.q];
+  if(ok){
+    const extra=match?'':' (다이빙 캐치!)';
+    log(`✅ ${TEAM[d].name} 캐치 성공 — ${qn}${extra}`);
+    callout(match?'CATCH!':'다이빙 캐치!');
+    note(`${TEAM[d].name} 캐치 성공! ${qn}`);
+  }else{
+    log(`💥 ${TEAM[d].name} 수비 실패 — ${qn}${match?' (강타에 밀려 놓침)':' (낙하 지점을 놓침)'}`);
+    callout('DROP!');
+    note(`${TEAM[d].name}가 공을 놓쳤습니다…`);
+    await moveBall(s.x+(rnd(2)?14:-14),s.y+(d===0?-12:12),300);
+  }
+  await sleep(900);
+  return ok;
+}
+
+/* ---------- 득점 / 세트 ---------- */
+async function award(ft,why){
+  const gain=[0,1,2].filter(t=>t!==ft);
+  gain.forEach(t=>state.score[t]++);
+  state.server=ft;state.atk=-1;markSpots(-1);
+  log(`❌ <b>${TEAM[ft].name} 폴트</b> — ${why}. ${gain.map(t=>TEAM[t].name).join('·')} +1점 · ${TEAM[ft].name} 서브`);
+  callout(`${TEAM[ft].name} 폴트!`);
+  note(`<b>${TEAM[ft].name} 폴트</b> — ${why}<br>${gain.map(t=>TEAM[t].name).join('·')} 각 +1점`);
+  render();
+  await sleep(1800);
+}
+async function playPoint(){
+  let atk=state.server,serve=true;
+  while(true){
+    const r=await doAttack(atk,serve);serve=false;
+    if(r.fault){await award(atk,r.fault);return;}
+    const ok=await doDefense(r);
+    if(!ok){await award(r.target,'공이 바닥에 닿음 (수비 실패)');return;}
+    atk=r.target;
+  }
+}
+function setWinner(){
+  const m=Math.max(...state.score);
+  if(m<cfg.target)return -1;
+  const leaders=[0,1,2].filter(t=>state.score[t]===m);
+  return leaders.length===1?leaders[0]:-1;
+}
+async function play(){
+  state.firstServer=rnd(3);state.server=state.firstServer;
+  log(`🪙 코인 토스 — ${TEAM[state.server].name} 서브`);
+  render();
+  const need=Math.ceil(cfg.sets/2);
+  while(true){
+    await playPoint();
+    const w=setWinner();
+    if(w<0){
+      if(Math.max(...state.score)>=cfg.target)log('⚖️ 공동 1위 — 단독 1위가 나올 때까지 연장');
+      continue;
+    }
+    state.sets[w]++;
+    log(`🏁 ${state.setNo}세트 — ${TEAM[w].name} 승리 (${state.score.join(' : ')})`);
+    render();
+    if(state.sets[w]>=need){
+      $('overT').textContent=w===0?'🏆 A팀 우승!':`${TEAM[w].name} 우승…`;
+      $('overS').textContent=`세트 ${state.sets.join(' : ')}`;
+      $('over').classList.add('on');
+      return;
+    }
+    callout(`${state.setNo}세트 ${TEAM[w].name} 승!`,1800);
+    await sleep(2200);
+    state.setNo++;state.score=[0,0,0];
+    state.server=(state.firstServer+state.setNo-1)%3;
+    log(`▶ ${state.setNo}세트 시작 — ${TEAM[state.server].name} 서브`);
+    render();
+  }
+}
+
+/* ---------- 시작 ---------- */
+$('startBtn').onclick=()=>{
+  cfg.sets=+$('cSets').value;cfg.target=+$('cTarget').value;cfg.time=+$('cTime').value;
+  $('start').classList.remove('on');play();
+};
+$('rulesBtn').onclick=()=>$('rules').classList.add('on');
+$('rulesClose').onclick=()=>$('rules').classList.remove('on');
+render();
+</script>
+</body>
+</html>
